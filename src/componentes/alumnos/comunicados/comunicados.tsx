@@ -10,6 +10,7 @@ import {
   ArrowLeft,
   Loader2,
   FileText,
+  X,
 } from 'lucide-react';
 
 type CategoriaComunicado = 'Todos' | 'Dirección' | 'Académico' | 'Administrativo';
@@ -91,7 +92,25 @@ export default function ComunicadosView() {
   const [cargando, setCargando] = useState<boolean>(true);
   const [busqueda, setBusqueda] = useState<string>('');
   const [categoriaActiva, setCategoriaActiva] = useState<CategoriaComunicado>('Todos');
-  const [comunicadoAbierto, setComunicadoAbierto] = useState<ComunicadoItem | null>(null);
+  const [seleccionado, setSeleccionado] = useState<ComunicadoItem | null>(null);
+  const [comunicadoMovil, setComunicadoMovil] = useState<ComunicadoItem | null>(null);
+  const [esMovil, setEsMovil] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  // Detecta si está en pantalla de celular (< 768px)
+  useEffect(() => {
+    const actualizarTamano = () => {
+      const movil = window.innerWidth < 768;
+      setEsMovil(movil);
+      if (!movil) {
+        setComunicadoMovil(null);
+      }
+    };
+
+    window.addEventListener('resize', actualizarTamano);
+    return () => window.removeEventListener('resize', actualizarTamano);
+  }, []);
 
   useEffect(() => {
     async function cargarComunicados() {
@@ -159,11 +178,14 @@ export default function ComunicadosView() {
           );
 
           setComunicados(mapeados);
+          setSeleccionado(mapeados[0]);
         } else {
           setComunicados(COMUNICADOS_EJEMPLO);
+          setSeleccionado(COMUNICADOS_EJEMPLO[0]);
         }
       } catch {
         setComunicados(COMUNICADOS_EJEMPLO);
+        setSeleccionado(COMUNICADOS_EJEMPLO[0]);
       } finally {
         setCargando(false);
       }
@@ -172,32 +194,32 @@ export default function ComunicadosView() {
     cargarComunicados();
   }, []);
 
-  // Permite volver al listado usando la flecha atrás del celular o del navegador
+  // Soporta la flecha atrás del celular/navegador cuando está viendo un comunicado en móvil
   useEffect(() => {
-    const manejarPopState = (event: PopStateEvent) => {
-      if (comunicadoAbierto) {
-        setComunicadoAbierto(null);
-      } else if (event.state?.comunicadoId) {
-        const encontrado = comunicados.find((c) => c.id === event.state.comunicadoId) || null;
-        setComunicadoAbierto(encontrado);
+    const manejarPopState = () => {
+      if (comunicadoMovil) {
+        setComunicadoMovil(null);
       }
     };
 
     window.addEventListener('popstate', manejarPopState);
     return () => window.removeEventListener('popstate', manejarPopState);
-  }, [comunicadoAbierto, comunicados]);
+  }, [comunicadoMovil]);
 
-  const abrirComunicado = (item: ComunicadoItem) => {
-    window.history.pushState({ comunicadoId: item.id }, '');
-    setComunicadoAbierto(item);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const alSeleccionarComunicado = (item: ComunicadoItem) => {
+    setSeleccionado(item);
+    if (window.innerWidth < 768) {
+      window.history.pushState({ comunicadoMovilId: item.id }, '');
+      setComunicadoMovil(item);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
-  const volverAlListado = () => {
-    if (window.history.state?.comunicadoId) {
+  const volverEnMovil = () => {
+    if (window.history.state?.comunicadoMovilId) {
       window.history.back();
     } else {
-      setComunicadoAbierto(null);
+      setComunicadoMovil(null);
     }
   };
 
@@ -220,29 +242,26 @@ export default function ComunicadosView() {
     'Administrativo',
   ];
 
-  // VISTA 1: Solo el comunicado seleccionado + botón de retroceso
-  if (comunicadoAbierto) {
+  // VISTA EXCLUSIVA EN CELULAR: Solo el comunicado abierto + flecha para regresar
+  if (esMovil && comunicadoMovil) {
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={volverAlListado}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700/80 bg-[#111C26] hover:border-[#0084C2] px-3.5 py-2 text-xs font-semibold text-slate-100 transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="h-4 w-4 text-[#A8D5EE]" />
-            <span>Volver a comunicados</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={volverEnMovil}
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-700/80 bg-[#111C26] hover:border-[#0084C2] px-3.5 py-2 text-xs font-semibold text-slate-100 transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="h-4 w-4 text-[#A8D5EE]" />
+          <span>Volver a comunicados</span>
+        </button>
 
-        <article className="rounded-lg border border-slate-800 bg-[#111C26] p-5 sm:p-7 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4 text-xs">
+        <article className="rounded-lg border border-slate-800 bg-[#111C26] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3.5 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded bg-[#002B45] border border-[#0084C2]/30 px-2.5 py-0.5 text-[11px] font-semibold text-[#A8D5EE]">
-                {comunicadoAbierto.categoria}
+                {comunicadoMovil.categoria}
               </span>
-
-              {comunicadoAbierto.prioridad === 'Importante' && (
+              {comunicadoMovil.prioridad === 'Importante' && (
                 <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 border border-amber-400/30 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
                   <Pin className="h-3 w-3" />
                   Importante
@@ -250,33 +269,33 @@ export default function ComunicadosView() {
               )}
             </div>
 
-            <span className="inline-flex items-center gap-1.5 text-slate-400">
+            <span className="inline-flex items-center gap-1 text-slate-400">
               <Calendar className="h-3.5 w-3.5 text-slate-500" />
-              {comunicadoAbierto.fecha}
+              {comunicadoMovil.fecha}
             </span>
           </div>
 
-          <div className="space-y-2">
-            <h2 className="text-lg sm:text-xl font-bold text-white leading-snug">
-              {comunicadoAbierto.titulo}
+          <div className="space-y-1.5">
+            <h2 className="text-base font-bold text-white leading-snug">
+              {comunicadoMovil.titulo}
             </h2>
             <p className="text-xs text-slate-400">
               Emitido por:{' '}
               <span className="font-semibold text-slate-200">
-                {comunicadoAbierto.remitente}
+                {comunicadoMovil.remitente}
               </span>{' '}
-              ({comunicadoAbierto.cargo})
+              ({comunicadoMovil.cargo})
             </p>
           </div>
 
-          <div className="rounded-md border border-slate-800 bg-[#0B1218] p-4 sm:p-5 text-xs sm:text-sm leading-relaxed text-slate-300 whitespace-pre-line">
-            {comunicadoAbierto.contenido}
+          <div className="rounded-md border border-slate-800 bg-[#0B1218] p-4 text-xs leading-relaxed text-slate-300 whitespace-pre-line">
+            {comunicadoMovil.contenido}
           </div>
 
-          {comunicadoAbierto.adjuntoUrl && (
+          {comunicadoMovil.adjuntoUrl && (
             <div className="pt-1">
               <a
-                href={comunicadoAbierto.adjuntoUrl}
+                href={comunicadoMovil.adjuntoUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-md bg-[#0084C2] hover:bg-[#0073A8] px-4 py-2 text-xs font-semibold text-white transition-colors"
@@ -291,7 +310,7 @@ export default function ComunicadosView() {
     );
   }
 
-  // VISTA 2: Listado de comunicados con filtros y buscador
+  // VISTA NORMAL (PC / LAPTOP DIVIDIDA + LISTADO EN MÓVIL)
   return (
     <div className="space-y-5">
       <div className="rounded-lg border border-slate-800 bg-[#111C26] p-4 sm:p-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -357,57 +376,125 @@ export default function ComunicadosView() {
           No hay comunicados que coincidan con el filtro seleccionado.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {filtrados.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => abrirComunicado(item)}
-              className="w-full text-left rounded-lg border border-slate-800 bg-[#111C26] hover:border-[#0084C2]/70 p-4 sm:p-5 transition-all cursor-pointer flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="rounded bg-[#002B45] border border-[#0084C2]/30 px-2 py-0.5 font-semibold text-[#A8D5EE]">
-                      {item.categoria}
-                    </span>
-
-                    {item.prioridad === 'Importante' && (
-                      <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 font-semibold text-amber-300">
-                        <Pin className="h-3 w-3" />
-                        Importante
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-12 items-start">
+          {/* Columna izquierda: Listado */}
+          <div className="md:col-span-6 space-y-3">
+            {filtrados.map((item) => {
+              const estaActivo = !esMovil && seleccionado?.id === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => alSeleccionarComunicado(item)}
+                  className={`w-full text-left rounded-lg border p-4 sm:p-5 transition-all cursor-pointer ${
+                    estaActivo
+                      ? 'border-[#0084C2] bg-[#111C26] border-l-4 border-l-[#0084C2]'
+                      : 'border-slate-800 bg-[#111C26] hover:border-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="rounded bg-[#002B45] border border-[#0084C2]/30 px-2 py-0.5 font-semibold text-[#A8D5EE]">
+                        {item.categoria}
                       </span>
-                    )}
+
+                      {item.prioridad === 'Importante' && (
+                        <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 font-semibold text-amber-300">
+                          <Pin className="h-3 w-3" />
+                          Importante
+                        </span>
+                      )}
+                    </div>
+
+                    <span className="inline-flex items-center gap-1 text-slate-400 shrink-0">
+                      <Calendar className="h-3 w-3 text-slate-500" />
+                      {item.fecha}
+                    </span>
                   </div>
 
-                  <span className="inline-flex items-center gap-1 text-slate-400 shrink-0">
-                    <Calendar className="h-3 w-3 text-slate-500" />
-                    {item.fecha}
-                  </span>
+                  <h3 className="mt-2.5 text-sm sm:text-base font-bold text-white leading-snug">
+                    {item.titulo}
+                  </h3>
+
+                  <p className="mt-1.5 text-xs text-slate-400 leading-relaxed line-clamp-2">
+                    {item.resumen}
+                  </p>
+
+                  <div className="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                    <span className="inline-flex items-center gap-1.5 truncate font-medium text-slate-300">
+                      <UserCheck className="h-3.5 w-3.5 text-[#A8D5EE] shrink-0" />
+                      <span className="truncate">{item.remitente}</span>
+                    </span>
+
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#A8D5EE] shrink-0">
+                      <span>Leer</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Columna derecha (PC / Tablet): Lector lateral */}
+          {seleccionado && (
+            <div className="hidden md:block md:col-span-6 rounded-lg border border-slate-800 bg-[#111C26] p-5 sm:p-6 space-y-4">
+              <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2 flex-wrap text-[11px]">
+                    <span className="rounded bg-[#002B45] border border-[#0084C2]/30 px-2.5 py-0.5 font-semibold text-[#A8D5EE]">
+                      {seleccionado.categoria}
+                    </span>
+                    {seleccionado.prioridad === 'Importante' && (
+                      <span className="rounded bg-amber-500/15 border border-amber-400/30 px-2.5 py-0.5 font-semibold text-amber-300">
+                        Aviso Destacado
+                      </span>
+                    )}
+                    <span className="text-slate-400">· {seleccionado.fecha}</span>
+                  </div>
+
+                  <h3 className="text-base sm:text-lg font-bold text-white leading-snug pt-1">
+                    {seleccionado.titulo}
+                  </h3>
+
+                  <p className="text-xs text-slate-400">
+                    Emitido por:{' '}
+                    <span className="font-semibold text-slate-200">
+                      {seleccionado.remitente}
+                    </span>{' '}
+                    ({seleccionado.cargo})
+                  </p>
                 </div>
 
-                <h3 className="mt-2.5 text-sm sm:text-base font-bold text-white leading-snug">
-                  {item.titulo}
-                </h3>
-
-                <p className="mt-1.5 text-xs text-slate-400 leading-relaxed line-clamp-2">
-                  {item.resumen}
-                </p>
+                <button
+                  type="button"
+                  onClick={() => setSeleccionado(null)}
+                  title="Cerrar detalle"
+                  className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
 
-              <div className="mt-4 pt-2.5 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-                <span className="inline-flex items-center gap-1.5 truncate font-medium text-slate-300">
-                  <UserCheck className="h-3.5 w-3.5 text-[#A8D5EE] shrink-0" />
-                  <span className="truncate">{item.remitente}</span>
-                </span>
-
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#A8D5EE] shrink-0">
-                  <span>Leer</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </span>
+              <div className="rounded-md border border-slate-800 bg-[#0B1218] p-4 text-xs sm:text-sm leading-relaxed text-slate-300 whitespace-pre-line">
+                {seleccionado.contenido}
               </div>
-            </button>
-          ))}
+
+              {seleccionado.adjuntoUrl && (
+                <div className="pt-1">
+                  <a
+                    href={seleccionado.adjuntoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 rounded-md bg-[#0084C2] hover:bg-[#0073A8] px-4 py-2 text-xs font-semibold text-white transition-colors"
+                  >
+                    <FileText className="h-4 w-4" />
+                    <span>Ver documento adjunto</span>
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>
