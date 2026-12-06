@@ -6,6 +6,7 @@ import DocumentosView from "./documentos/documentos";
 import DirectorioView from './directorio/directorio';
 import PagosView from './pagos/pagos';
 import PromediosView from './Promedios/Promedios';
+import Comunicados from './comunicados/comunicados';
 import React, { useState, useEffect } from "react";
 import {
   Calendar,
@@ -36,7 +37,7 @@ type SectionId =
   | 'calendario'
   | 'tareas'
   | 'recursos'
-  | 'foros'
+  | 'comunicados'
   | 'directorio'
   | 'progreso'
   | 'bolsa'
@@ -79,7 +80,7 @@ const menuGroups: MenuGroup[] = [
   {
     title: 'COMUNIDAD Y CARRERA',
     items: [
-      { id: 'foros', label: 'Comunicados Oficiales', icon: <MessageSquare className="h-4 w-4" /> },
+      { id: 'comunicados', label: 'Comunicados Oficiales', icon: <MessageSquare className="h-4 w-4" /> },
       { id: 'directorio', label: 'Directorio Institucional', icon: <Users className="h-4 w-4" /> },
       { id: 'bolsa', label: 'Bolsa Laboral', icon: <Briefcase className="h-4 w-4" /> }
     ]
@@ -317,8 +318,8 @@ export default function EstudianteDashboard() {
         return <TareasProyectos />;
       case 'recursos':
         return <RecursosDeEstudioView />;
-      case 'foros':
-        return <PlaceholderView title="Comunicados Oficiales" />;
+      case 'comunicados':
+        return <Comunicados />;
       case 'directorio':
         return <DirectorioView />;
       case 'progreso':
