@@ -5,6 +5,7 @@ import CalendarioView from './calendario/calendario';
 import DocumentosView from "./documentos/documentos";
 import DirectorioView from './directorio/directorio';
 import PagosView from './pagos/pagos';
+import PromediosView from './Promedios/Promedios';
 import React, { useState, useEffect } from "react";
 import {
   Calendar,
@@ -65,7 +66,7 @@ const menuGroups: MenuGroup[] = [
       { id: 'calendario', label: 'Horario y Calendario', icon: <Calendar className="h-4 w-4" /> },
       { id: 'tareas', label: 'Tareas y Evaluaciones', icon: <CheckSquare className="h-4 w-4" /> },
       { id: 'recursos', label: 'Biblioteca y Recursos', icon: <BookOpen className="h-4 w-4" /> },
-      { id: 'progreso', label: 'Record de Notas', icon: <TrendingUp className="h-4 w-4" /> }
+      { id: 'progreso', label: 'Promedios', icon: <TrendingUp className="h-4 w-4" /> }
     ]
   },
   {
@@ -321,7 +322,7 @@ export default function EstudianteDashboard() {
       case 'directorio':
         return <DirectorioView />;
       case 'progreso':
-        return <PlaceholderView title="Record de Notas y Avance Curricular" />;
+        return <PromediosView />;
       case 'bolsa':
         return <BolsaDeTrabajoView />;
       case 'documentos':
@@ -492,28 +493,22 @@ export default function EstudianteDashboard() {
             <div className="rounded-lg bg-[#002B45] text-white p-5 sm:p-6 border-b-4 border-[#0084C2]">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#A8D5EE]">
-                    Portal del Estudiante · Periodo Académico 2026
-                  </span>
-                  <h1 className="text-xl sm:text-2xl font-bold text-white mt-0.5">
-                    Bienvenido(a), {studentUser ? studentUser.nombres : 'Estudiante'}
+                  <h1 className="text-lg sm:text-xl font-bold text-white">
+                    Bienvenido, {fullName}
                   </h1>
-                  <p className="text-xs text-slate-200 mt-1">
-                    {carrera} — {nombreInstitucion}
+                  <p className="mt-0.5 text-xs text-[#A8D5EE] font-medium">
+                    {carrera} · {nombreInstitucion}
                   </p>
                 </div>
+                <span className="inline-flex items-center gap-1.5 rounded bg-[#0F1923]/80 border border-[#A8D5EE]/25 px-3 py-1 text-xs font-semibold text-[#A8D5EE] self-start sm:self-auto">
+                  Periodo Académico 2026
+                </span>
               </div>
             </div>
           )}
 
           {renderView()}
         </div>
-
-        {/* Franja inferior oscura con borde azul institucional */}
-        <footer className="shrink-0 bg-[#0F1923] border-t border-[#0084C2]/40 px-6 py-2 flex flex-wrap items-center justify-between text-[11px] text-slate-400">
-          <span className="font-semibold text-[#A8D5EE]">Progresa App — Sistema de Gestión Académica</span>
-          <span>Soporte institucional · Sincronización automática activa</span>
-        </footer>
       </main>
     </div>
   );
